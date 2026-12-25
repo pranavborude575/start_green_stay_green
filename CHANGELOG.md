@@ -34,6 +34,10 @@ Versions up to `1.0.0` were unreleased internal milestones; the
 
 ### Fixed
 
+- Release-readiness verification reports a failed dashboard check instead
+  of crashing when `docs/metrics.json` contains valid JSON that is not an
+  object (#676).
+
 - **A new Java project's linters say what's wrong.** `lint.sh` and the
   pre-commit hooks ran Checkstyle and PMD in Maven's quiet mode, which prints
   how many violations there are but not where. Now each one is listed with its

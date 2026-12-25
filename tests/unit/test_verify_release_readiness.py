@@ -13,10 +13,10 @@ import json
 from pathlib import Path
 from typing import TYPE_CHECKING
 
+import pytest
+
 if TYPE_CHECKING:
     from types import ModuleType
-
-    import pytest
 
 _SCRIPT_PATH = (
     Path(__file__).resolve().parents[2] / "scripts" / "verify_release_readiness.py"
@@ -293,6 +293,26 @@ class TestDashboard:
         failures = vrr._check_dashboard(project)
         assert any("not valid JSON" in f for f in failures)
 
+    @pytest.mark.parametrize(
+        ("raw_json", "type_name"),
+        [
+            ("[]", "list"),
+            ('"text"', "str"),
+            ("5", "int"),
+            ("null", "NoneType"),
+            ("true", "bool"),
+        ],
+    )
+    def test_reports_non_object_metrics_json(
+        self, tmp_path: Path, raw_json: str, type_name: str
+    ) -> None:
+        """Valid JSON with the wrong top-level type is a recorded failure."""
+        project = _make_valid_project(tmp_path)
+        (project / "docs" / "metrics.json").write_text(raw_json, encoding="utf-8")
+        assert vrr._check_dashboard(project) == [
+            f"metrics.json must be a JSON object, got {type_name}"
+        ]
+
 
 class TestOfflineEnv:
     """Tests for _offline_env."""
@@ -322,6 +342,17 @@ class TestVerify:
         project = _make_valid_project(tmp_path)
         (project / "README.md").unlink()
         assert vrr._verify(project) == 1
+
+    def test_reports_non_object_dashboard_failure(
+        self, tmp_path: Path, capsys: pytest.CaptureFixture[str]
+    ) -> None:
+        """Verification reports a FAIL line and returns 1 instead of crashing."""
+        project = _make_valid_project(tmp_path)
+        (project / "docs" / "metrics.json").write_text("[]", encoding="utf-8")
+        assert vrr._verify(project) == 1
+        output = capsys.readouterr().out
+        expected = "FAIL  live dashboard artifacts: metrics.json must be a JSON object"
+        assert expected in output
 
 
 class TestMain:

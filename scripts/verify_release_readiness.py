@@ -250,6 +250,11 @@ def _check_dashboard(project_dir: Path) -> list[str]:
     except json.JSONDecodeError as exc:
         failures.append(f"metrics.json is not valid JSON: {exc}")
         return failures
+    if not isinstance(metrics, dict):
+        failures.append(
+            f"metrics.json must be a JSON object, got {type(metrics).__name__}"
+        )
+        return failures
     failures.extend(
         f"metrics.json missing key: {key}"
         for key in REQUIRED_METRICS_KEYS
